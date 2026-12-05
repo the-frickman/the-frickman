@@ -15,7 +15,7 @@ Grüezi! I’m **Manuel Frick**. I work in **Service Management & Operations**, 
 
 ## departures.exe
 
-Five upcoming departures from my home airport, in **Zürich local time**. Watch the pair of green lamps on the left. When the airport calls passengers to the gate, the lamps take turns lighting up. Each new snapshot makes room for the next flight as departures leave the list.
+Up to five upcoming departures from my home airport, in **Zürich local time**. Watch the pair of green lamps on the left. When the airport calls passengers to the gate, the lamps take turns lighting up. Once Zürich marks a flight as closed, the next update gives its row to the next eligible departure. Spare rows stay blank.
 
 <p align="center">
   <a href="https://www.flughafen-zuerich.ch/en/passengers/fly/flightinformation/departures">

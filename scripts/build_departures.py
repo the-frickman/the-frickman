@@ -22,6 +22,8 @@ STEP = 1 / (16 * 0.60)
 OPENING = 2 * STEP
 CYCLE = 6  # Long enough for the staggered destination drums to settle.
 ATTENTION = {"BOARDING", "GO TO GATE", "GATE OPEN", "FINAL CALL", "LAST CALL"}
+FINISHED = {"CLOSED", "GATE CLOSED", "BOARDING CLOSED", "DEPARTED", "CANCELLED",
+            "CANCELED", "ROLLING", "AIRBORNE"}
 
 
 def timestamp(value):
@@ -37,19 +39,23 @@ def next_departures(feed, now):
     airports = {f.get("airportName"): f["PDS"] for f in feed
                 if f.get("airportName") and re.fullmatch("[A-Z]{3}", f.get("PDS") or "")}
     upcoming = []
+    has_departure_schedule = False
     for f in feed:
-        if f.get("flightType") != "D" or not f.get("isCommercial") or f.get("ATD"):
+        if f.get("flightType") != "D" or not f.get("isCommercial"):
             continue
-        status = lettering(f.get("statusTextEn"))
-        if status in {"DEPARTED", "CANCELLED", "CANCELED", "ROLLING", "AIRBORNE"}:
-            continue
-        scheduled, estimated = timestamp(f.get("STD")), timestamp(f.get("ETD"))
-        due = estimated or scheduled
-        grace = timedelta(minutes=20) if status in ATTENTION or status == "CLOSED" else timedelta()
-        if not scheduled or not now - grace <= due < now + timedelta(days=1):
-            continue
+        scheduled = timestamp(f.get("STD"))
         carrier, number = lettering(f.get("FLC")), lettering(f.get("FLN"))
-        if not carrier or not number:
+        if not scheduled or not carrier or not number:
+            continue
+        has_departure_schedule = True
+        status = lettering(f.get("statusTextEn")).strip()
+        # Zürich uses departure status code 2 for a closed gate.
+        if f.get("ATD") or status in FINISHED or f.get("statusCode") in (2, "2"):
+            continue
+        estimated = timestamp(f.get("ETD"))
+        due = estimated or scheduled
+        grace = timedelta(minutes=20) if status in ATTENTION else timedelta()
+        if not now - grace <= due < now + timedelta(days=1):
             continue
         city = lettering(f.get("cityEn"))
         if len(city) > 13 or not city:
@@ -75,8 +81,8 @@ def next_departures(feed, now):
             seen.add(key)
         if len(rows) == 5:
             break
-    if not rows:
-        raise ValueError("No upcoming commercial departures in feed. Keeping last snapshot.")
+    if not has_departure_schedule:
+        raise ValueError("No commercial departure schedule in feed. Keeping last snapshot.")
     return rows + [EMPTY] * (5 - len(rows))
 
 
